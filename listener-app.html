@@ -1,0 +1,2318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>聆听者 Listener Field Console</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #03060b;
+      --panel: rgba(9, 15, 26, .88);
+      --panel-2: rgba(13, 22, 38, .92);
+      --line: rgba(138, 215, 255, .22);
+      --line-strong: rgba(132, 245, 255, .52);
+      --text: #e8f6ff;
+      --muted: #88a0b5;
+      --dim: #5f7184;
+      --cyan: #6be9ff;
+      --blue: #3e8bff;
+      --violet: #8d72ff;
+      --green: #75f2b8;
+      --yellow: #ffe08a;
+      --red: #ff6d8e;
+      --shadow: 0 22px 60px rgba(0, 0, 0, .42);
+      --radius: 8px;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--sans);
+      background:
+        linear-gradient(120deg, rgba(26, 56, 92, .44), transparent 38%),
+        radial-gradient(circle at 76% 8%, rgba(116, 77, 255, .18), transparent 30%),
+        linear-gradient(180deg, #04070d 0%, #07111d 44%, #02050a 100%);
+      letter-spacing: 0;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(101, 209, 255, .055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(101, 209, 255, .045) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.92), transparent 82%);
+    }
+
+    button, input, textarea, select { font: inherit; }
+
+    .app {
+      width: min(1500px, calc(100vw - 40px));
+      margin: 0 auto;
+      padding: 24px 0 36px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 54px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+    }
+
+    .sigil {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line-strong);
+      background:
+        linear-gradient(135deg, rgba(107, 233, 255, .18), rgba(141, 114, 255, .12)),
+        #09111f;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(107, 233, 255, .2);
+      border-radius: 8px;
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-weight: 800;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .brand small {
+      color: var(--muted);
+      display: block;
+      margin-top: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .nav button, .tool-btn, .primary {
+      border: 1px solid var(--line);
+      background: rgba(9, 18, 31, .72);
+      color: var(--text);
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color .16s, color .16s, background .16s, transform .16s;
+    }
+
+    .nav button:hover, .tool-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--cyan);
+      background: rgba(17, 31, 51, .96);
+    }
+
+    .primary {
+      border-color: rgba(107, 233, 255, .68);
+      color: #021118;
+      background: linear-gradient(90deg, var(--cyan), #9af7ff);
+      font-weight: 760;
+      box-shadow: 0 0 28px rgba(107, 233, 255, .28);
+    }
+
+    .primary:hover { transform: translateY(-1px); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.08fr .92fr;
+      gap: 20px;
+      align-items: stretch;
+      padding: 26px 0 22px;
+    }
+
+    .hero-copy {
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-left: 2px solid var(--cyan);
+      padding-left: 20px;
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .hero h2 {
+      margin: 0;
+      font-size: clamp(34px, 5.6vw, 72px);
+      line-height: .96;
+      max-width: 900px;
+      font-weight: 840;
+      letter-spacing: 0;
+    }
+
+    .hero p {
+      margin: 16px 0 0;
+      color: #bcd0df;
+      max-width: 760px;
+      font-size: 16px;
+      line-height: 1.72;
+    }
+
+    .hero-points {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+      max-width: 860px;
+    }
+
+    .hero-point {
+      border: 1px solid rgba(107, 233, 255, .24);
+      background: rgba(107, 233, 255, .07);
+      color: #bdecff;
+      border-radius: 6px;
+      min-height: 30px;
+      padding: 5px 9px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .status-rack {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      position: relative;
+      min-height: 96px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(11, 22, 38, .92), rgba(5, 10, 18, .9));
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .metric::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: .75;
+    }
+
+    .metric b {
+      display: block;
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, rgba(20, 43, 71, .72), rgba(8, 15, 26, .4));
+    }
+
+    .panel-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 760;
+    }
+
+    .panel-head .code {
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .panel-body { padding: 14px; }
+
+    .input-panel {
+      position: sticky;
+      top: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 12px;
+      color: #b7cada;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    select, textarea, input[type="file"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(2, 7, 13, .9);
+      color: var(--text);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    select { height: 38px; padding: 0 10px; }
+
+    textarea {
+      min-height: 330px;
+      padding: 12px;
+      line-height: 1.62;
+      resize: vertical;
+      font-size: 13px;
+    }
+
+    textarea:focus, select:focus {
+      border-color: var(--line-strong);
+      box-shadow: 0 0 0 3px rgba(107, 233, 255, .08);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions .primary { grid-column: span 2; }
+
+    .hint {
+      margin: 12px 0 0;
+      color: var(--dim);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: rgba(8, 16, 28, .8);
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      min-height: 34px;
+      font-size: 13px;
+    }
+
+    .tab.active {
+      color: #00131b;
+      background: var(--cyan);
+      border-color: var(--cyan);
+      font-weight: 760;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-height: 80px;
+    }
+
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    .card h4 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: #eaf8ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      border: 1px solid rgba(107, 233, 255, .2);
+      background: rgba(107, 233, 255, .075);
+      color: #bdecff;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin: 2px;
+    }
+
+    .tag.warn { border-color: rgba(255, 224, 138, .3); color: var(--yellow); background: rgba(255, 224, 138, .08); }
+    .tag.red { border-color: rgba(255, 109, 142, .34); color: var(--red); background: rgba(255, 109, 142, .08); }
+    .tag.green { border-color: rgba(117, 242, 184, .34); color: var(--green); background: rgba(117, 242, 184, .08); }
+    .tag.violet { border-color: rgba(141, 114, 255, .34); color: #c9bdff; background: rgba(141, 114, 255, .08); }
+
+    .value {
+      font-size: 28px;
+      font-weight: 820;
+      line-height: 1;
+      color: var(--cyan);
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+
+    .bar {
+      height: 8px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.24);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .item {
+      border: 1px solid rgba(138, 215, 255, .14);
+      background: rgba(0,0,0,.16);
+      border-radius: 6px;
+      padding: 10px;
+      color: #cfe2ef;
+      font-size: 13px;
+      line-height: 1.58;
+    }
+
+    .item b { color: #fff; }
+
+    .item.locatable,
+    .event.locatable {
+      cursor: pointer;
+    }
+
+    .item.locatable:hover,
+    .event.locatable:hover {
+      outline: 3px solid var(--red);
+      outline-offset: 2px;
+    }
+
+    .context-flash {
+      animation: contextPulse 1.35s ease-out 1;
+      border-color: var(--red) !important;
+    }
+
+    @keyframes contextPulse {
+      0% { box-shadow: inset 0 0 0 4px rgba(227, 6, 19, .95); }
+      100% { box-shadow: inset 0 0 0 0 rgba(227, 6, 19, 0); }
+    }
+
+    .requirements {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .requirement {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid rgba(138, 215, 255, .14);
+      background: rgba(0,0,0,.14);
+      border-radius: 6px;
+      padding: 9px 10px;
+      color: #cfe2ef;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .requirement .state {
+      flex: 0 0 auto;
+      min-width: 56px;
+      text-align: center;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      border: 1px solid rgba(107, 233, 255, .22);
+      color: var(--cyan);
+      background: rgba(107, 233, 255, .08);
+    }
+
+    .requirement.miss .state {
+      border-color: rgba(255, 224, 138, .32);
+      color: var(--yellow);
+      background: rgba(255, 224, 138, .08);
+    }
+
+    .example {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(107, 233, 255, .16);
+      background: rgba(2, 7, 13, .54);
+      color: #9fb5c8;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .cloud {
+      min-height: 150px;
+      display: flex;
+      align-content: flex-start;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .word {
+      display: inline-block;
+      color: var(--cyan);
+      background: rgba(107, 233, 255, .07);
+      border: 1px solid rgba(107, 233, 255, .18);
+      border-radius: 4px;
+      padding: 3px 7px;
+      line-height: 1.2;
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .speaker-card {
+      border: 1px solid rgba(138, 215, 255, .16);
+      background: linear-gradient(180deg, rgba(16, 29, 49, .82), rgba(6, 12, 22, .7));
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .speaker-card h5 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .quote {
+      color: #9fb5c8;
+      border-left: 2px solid rgba(107, 233, 255, .44);
+      padding-left: 9px;
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .timeline {
+      position: relative;
+      display: grid;
+      gap: 10px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      bottom: 8px;
+      width: 1px;
+      background: var(--line);
+    }
+
+    .event {
+      position: relative;
+      padding-left: 26px;
+      color: #cfe2ef;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .event::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 5px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 14px rgba(107,233,255,.5);
+    }
+
+    .graph {
+      min-height: 280px;
+      border: 1px solid rgba(138, 215, 255, .14);
+      background:
+        linear-gradient(rgba(107,233,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(107,233,255,.04) 1px, transparent 1px),
+        rgba(0,0,0,.18);
+      background-size: 26px 26px;
+      border-radius: 8px;
+      display: block;
+      width: 100%;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      color: #aec4d6;
+      white-space: pre-wrap;
+      font-size: 12px;
+      line-height: 1.55;
+      max-height: 520px;
+      overflow: auto;
+    }
+
+    .empty {
+      min-height: 560px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed rgba(138, 215, 255, .2);
+      border-radius: var(--radius);
+      background: rgba(2, 7, 13, .3);
+      padding: 24px;
+    }
+
+    .empty b {
+      display: block;
+      color: var(--text);
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 1100px) {
+      .hero, .workspace { grid-template-columns: 1fr; }
+      .input-panel { position: static; }
+      .span-3, .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+    }
+
+    @media (max-width: 720px) {
+      .app { width: min(100% - 24px, 1500px); padding-top: 12px; }
+      .topbar { align-items: flex-start; flex-direction: column; padding-bottom: 12px; }
+      .nav { justify-content: flex-start; }
+      .hero-copy { padding-left: 14px; }
+      .status-rack { grid-template-columns: 1fr; }
+      .actions { grid-template-columns: 1fr; }
+      .actions .primary { grid-column: auto; }
+      textarea { min-height: 260px; }
+    }
+
+    /* Swiss International Style redesign */
+    :root {
+      color-scheme: light;
+      --bg: #f4f4f2;
+      --panel: #ffffff;
+      --panel-2: #ffffff;
+      --line: #111111;
+      --line-strong: #111111;
+      --text: #111111;
+      --muted: #606060;
+      --dim: #8b8b8b;
+      --cyan: #e30613;
+      --blue: #111111;
+      --violet: #525252;
+      --green: #127a3a;
+      --yellow: #a06a00;
+      --red: #e30613;
+      --shadow: none;
+      --radius: 0;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Helvetica Neue", Helvetica, Arial, "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      color: var(--text);
+      background:
+        linear-gradient(90deg, rgba(17,17,17,.055) 1px, transparent 1px),
+        linear-gradient(rgba(17,17,17,.04) 1px, transparent 1px),
+        #f4f4f2;
+      background-size: 72px 72px, 72px 72px, auto;
+    }
+
+    body::before {
+      display: none;
+    }
+
+    .app {
+      width: min(1560px, calc(100vw - 48px));
+      padding: 24px 0 48px;
+    }
+
+    .topbar {
+      min-height: 64px;
+      border-bottom: 3px solid #111;
+      background: transparent;
+    }
+
+    .brand {
+      gap: 14px;
+    }
+
+    .sigil {
+      width: 42px;
+      height: 42px;
+      border: 3px solid #111;
+      background: #e30613;
+      color: #fff;
+      border-radius: 0;
+      box-shadow: none;
+      font-size: 19px;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: none;
+    }
+
+    .brand small,
+    .panel-head .code,
+    .eyebrow {
+      color: #e30613;
+      font-family: var(--mono);
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .nav button,
+    .tool-btn,
+    .primary,
+    .tab {
+      border: 2px solid #111;
+      background: #fff;
+      color: #111;
+      border-radius: 0;
+      box-shadow: none;
+      font-weight: 700;
+      min-height: 40px;
+    }
+
+    .nav button:hover,
+    .tool-btn:hover,
+    .tab:hover {
+      background: #111;
+      color: #fff;
+      border-color: #111;
+    }
+
+    .primary,
+    .tab.active {
+      background: #e30613;
+      color: #fff;
+      border-color: #e30613;
+      box-shadow: none;
+    }
+
+    .primary:hover {
+      background: #111;
+      border-color: #111;
+      color: #fff;
+      transform: none;
+    }
+
+    .hero {
+      grid-template-columns: minmax(0, 1.25fr) minmax(360px, .75fr);
+      gap: 24px;
+      padding: 36px 0 26px;
+      border-bottom: 1px solid #111;
+    }
+
+    .hero-copy {
+      min-height: 230px;
+      justify-content: end;
+      border-left: 0;
+      padding-left: 0;
+      padding-bottom: 4px;
+    }
+
+    .eyebrow {
+      margin-bottom: 18px;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .hero h2 {
+      font-size: clamp(40px, 6vw, 86px);
+      line-height: .92;
+      max-width: 960px;
+      font-weight: 900;
+    }
+
+    .hero p {
+      margin-top: 18px;
+      color: #2b2b2b;
+      font-size: 17px;
+      line-height: 1.72;
+      max-width: 860px;
+    }
+
+    .hero-points {
+      gap: 0;
+      margin-top: 20px;
+      border-top: 2px solid #111;
+      border-left: 2px solid #111;
+      max-width: 920px;
+    }
+
+    .hero-point {
+      min-height: 34px;
+      border: 0;
+      border-right: 2px solid #111;
+      border-bottom: 2px solid #111;
+      background: #fff;
+      color: #111;
+      border-radius: 0;
+      padding: 7px 10px;
+      font-weight: 700;
+    }
+
+    .status-rack {
+      gap: 0;
+      border-top: 2px solid #111;
+      border-left: 2px solid #111;
+      align-self: end;
+    }
+
+    .metric {
+      min-height: 110px;
+      border: 0;
+      border-right: 2px solid #111;
+      border-bottom: 2px solid #111;
+      background: #fff;
+      border-radius: 0;
+      padding: 14px;
+    }
+
+    .metric::after {
+      display: none;
+    }
+
+    .metric b {
+      color: #e30613;
+      font-size: 34px;
+      font-weight: 900;
+    }
+
+    .metric span {
+      color: #343434;
+      font-weight: 700;
+    }
+
+    .workspace {
+      grid-template-columns: minmax(360px, 430px) minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .panel {
+      border: 2px solid #111;
+      background: #fff;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .panel-head {
+      min-height: 54px;
+      border-bottom: 2px solid #111;
+      background: #fff;
+      padding: 14px 16px;
+    }
+
+    .panel-head h3 {
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    label {
+      color: #111;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    label span {
+      color: #696969;
+      text-transform: none;
+      font-weight: 600;
+    }
+
+    select,
+    textarea,
+    input[type="file"] {
+      border: 2px solid #111;
+      background: #fff;
+      color: #111;
+      border-radius: 0;
+    }
+
+    textarea {
+      min-height: 390px;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    textarea:focus,
+    select:focus {
+      border-color: #e30613;
+      box-shadow: inset 0 0 0 1px #e30613;
+    }
+
+    .hint,
+    .sub {
+      color: #606060;
+    }
+
+    .tabs {
+      gap: 0;
+      border-left: 2px solid #111;
+      border-top: 2px solid #111;
+      margin-bottom: 18px;
+    }
+
+    .tab {
+      border: 0;
+      border-right: 2px solid #111;
+      border-bottom: 2px solid #111;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-size: 14px;
+    }
+
+    .grid {
+      gap: 16px;
+    }
+
+    .card,
+    .speaker-card,
+    .item,
+    .metric,
+    .graph,
+    .empty,
+    .requirement,
+    .example {
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .card {
+      border: 2px solid #111;
+      background: #fff;
+      padding: 16px;
+    }
+
+    .card h4 {
+      color: #111;
+      font-size: 17px;
+      font-weight: 900;
+      border-bottom: 2px solid #111;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tag,
+    .tag.warn,
+    .tag.red,
+    .tag.green,
+    .tag.violet {
+      border: 1px solid #111;
+      background: #fff;
+      color: #111;
+      border-radius: 0;
+      font-weight: 800;
+    }
+
+    .tag.red {
+      border-color: #e30613;
+      color: #e30613;
+    }
+
+    .tag.green {
+      border-color: #127a3a;
+      color: #127a3a;
+    }
+
+    .tag.warn {
+      border-color: #a06a00;
+      color: #a06a00;
+    }
+
+    .value {
+      color: #e30613;
+      font-weight: 900;
+      font-size: 36px;
+    }
+
+    .bar {
+      height: 10px;
+      border: 2px solid #111;
+      background: #fff;
+      border-radius: 0;
+    }
+
+    .bar i {
+      background: #111;
+    }
+
+    .item {
+      border: 1px solid #111;
+      background: #fff;
+      color: #111;
+    }
+
+    .item b {
+      color: #111;
+    }
+
+    .quote {
+      color: #424242;
+      border-left: 4px solid #e30613;
+    }
+
+    .cloud {
+      align-items: flex-end;
+    }
+
+    .word {
+      color: #111;
+      background: #f4f4f2;
+      border: 1px solid #111;
+      border-radius: 0;
+      font-weight: 800;
+    }
+
+    .speaker-card {
+      border: 2px solid #111;
+      background: #fff;
+    }
+
+    .speaker-card h5 {
+      color: #111;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .timeline::before {
+      background: #111;
+    }
+
+    .event {
+      color: #111;
+    }
+
+    .event::before {
+      background: #e30613;
+      box-shadow: none;
+      border-radius: 0;
+      transform: rotate(45deg);
+    }
+
+    .graph {
+      border: 2px solid #111;
+      background:
+        linear-gradient(rgba(17,17,17,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(17,17,17,.08) 1px, transparent 1px),
+        #fff;
+      background-size: 36px 36px;
+    }
+
+    .mono {
+      color: #111;
+      background: #f4f4f2;
+      border: 1px solid #111;
+      padding: 12px;
+    }
+
+    .empty {
+      color: #606060;
+      border: 2px dashed #111;
+      background: #fff;
+    }
+
+    .empty b {
+      color: #111;
+    }
+
+    .requirement {
+      border: 1px solid #111;
+      background: #fff;
+      color: #111;
+    }
+
+    .requirement .state {
+      border: 1px solid #111;
+      color: #111;
+      background: #fff;
+      border-radius: 0;
+      font-weight: 800;
+    }
+
+    .requirement.miss .state {
+      border-color: #e30613;
+      color: #e30613;
+      background: #fff;
+    }
+
+    .example {
+      border: 1px solid #111;
+      background: #f4f4f2;
+      color: #111;
+    }
+
+    @media (max-width: 1100px) {
+      .hero,
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        width: min(100% - 24px, 1560px);
+      }
+
+      .hero h2 {
+        font-size: clamp(36px, 13vw, 58px);
+      }
+
+      .status-rack {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      textarea {
+        min-height: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="sigil">L</div>
+        <div>
+          <h1>聆听者</h1>
+          <small>LISTENER FIELD CONSOLE</small>
+        </div>
+      </div>
+      <nav class="nav" aria-label="工具">
+        <button type="button" id="loadDemo">载入样例</button>
+        <button type="button" id="exportJson">导出 JSON</button>
+        <button type="button" id="exportMd">导出报告</button>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">conversation field intelligence</div>
+        <h2>聆听者-对话场域雷达</h2>
+        <p>它不是会议纪要工具，而是一套会后复盘驾驶舱：把一段看似平常的交流拆解成旧观点循环、事实冲突、情绪暗流、关系张力和现场涌现的新可能，再把这些证据转成下一步沟通策略。</p>
+        <div class="hero-points" aria-label="平台能力">
+          <span class="hero-point">U 型四层聆听</span>
+          <span class="hero-point">人物画像与立场轨迹</span>
+          <span class="hero-point">信息隐藏与言外之意</span>
+          <span class="hero-point">信任 / 销售 / 激励 / 晋升 / 谈判</span>
+        </div>
+      </div>
+      <div class="status-rack" id="statusRack">
+        <div class="metric"><b id="speakerCount">0</b><span>发言人识别</span></div>
+        <div class="metric"><b id="segmentCount">0</b><span>对话片段</span></div>
+        <div class="metric"><b id="fieldTemp">待机</b><span>场域温度</span></div>
+        <div class="metric"><b id="riskLevel">待分析</b><span>推断风险</span></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel input-panel">
+        <div class="panel-head">
+          <h3>输入文字稿</h3>
+          <span class="code">LOCAL ANALYSIS</span>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="scenario">目标场景 <span>先建场域模型，再套用场景</span></label>
+            <select id="scenario">
+              <option value="trust">增加信任</option>
+              <option value="sales">销售跟进</option>
+              <option value="motivation">成员激励</option>
+              <option value="promotion">争取晋升</option>
+              <option value="negotiation">商业谈判</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fileInput">导入文本文件 <span>.txt / .md</span></label>
+            <input type="file" id="fileInput" accept=".txt,.md,.srt,.vtt" />
+          </div>
+          <div class="field">
+            <label for="transcript">对话文字稿 <span>支持“张三：内容”格式</span></label>
+            <textarea id="transcript" placeholder="粘贴会议文字稿。例如：&#10;王总：这个方案我还是担心落地风险。&#10;李经理：我理解，能不能先做一个两周试点？"></textarea>
+          </div>
+          <div class="actions">
+            <button type="button" class="primary" id="analyzeBtn">生成场域模型</button>
+            <button type="button" class="tool-btn" id="clearBtn">清空</button>
+            <button type="button" class="tool-btn" id="copyReport">复制摘要</button>
+          </div>
+          <p class="hint">当前版本不上传数据，不调用云端模型。它是可运行的前端原型，用启发式规则先验证产品流程；后续可把这些模块替换为 LLM Skills。</p>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h3>分析控制台</h3>
+          <span class="code" id="analysisState">READY</span>
+        </div>
+        <div class="panel-body">
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-view="overview">场域总览</button>
+            <button class="tab" data-view="uTheory">四层聆听</button>
+            <button class="tab" data-view="people">人物图谱</button>
+            <button class="tab" data-view="relations">关系网络</button>
+            <button class="tab" data-view="hidden">言外之意</button>
+            <button class="tab" data-view="strategy">场景建议</button>
+            <button class="tab" data-view="evidence">证据数据</button>
+          </div>
+
+          <div id="empty" class="empty">
+            <div>
+              <b>等待对话稿</b>
+              <span>粘贴文本后点击“生成场域模型”。你之后发来的测试稿也可以直接放进这里跑。</span>
+            </div>
+          </div>
+
+          <div id="views" hidden>
+            <section class="view active" id="overview"></section>
+            <section class="view" id="uTheory"></section>
+            <section class="view" id="people"></section>
+            <section class="view" id="relations"></section>
+            <section class="view" id="hidden"></section>
+            <section class="view" id="strategy"></section>
+            <section class="view" id="evidence"></section>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+    const stopWords = new Set("我们 你们 他们 她们 它们 一个 一下 这个 那个 这些 那些 因为 所以 但是 然后 如果 可能 还是 就是 其实 比较 觉得 进行 现在 需要 没有 不是 可以 以及 对于 关于 时候 问题 事情 方案 会议 今天 大家 这样 那样 什么 怎么 为什么 如何 的 了 和 是 在 有 我 你 他 她 它 也 都 就 很 吧 啊 呢 吗 呃 嗯 对 好 不 要 会 说 看 做 给 到 让 把 被 从 里 上 下 中".split(/\s+/));
+    const hiddenSignals = [
+      "不太方便","不方便","不方便说","不方便现在说","不好讲","不太好说",
+      "再说","再看看","后面看","回头","以后再","下次再","晚点","稍后","之后再定",
+      "差不多","大概","基本上","应该吧","可能吧","先这样","暂时先","到时候再说",
+      "不确定","还没定","暂时不能","不好判断","还要看情况","流程问题","内部原因",
+      "不是问题","这个不重要","先别纠结","以后会处理","我回去确认","我再同步","原则上可以"
+    ];
+    const hiddenSignalPattern = new RegExp(hiddenSignals.map(escapeRegExp).join("|"));
+    const emotionLexicon = {
+      anger: ["生气","愤怒","不满","接受不了","离谱","荒唐","烦","火","怼","尖锐"],
+      anxiety: ["担心","焦虑","风险","怕","不确定","压力","来不及","兜底","背锅","麻烦"],
+      trust: ["信任","放心","透明","坦诚","确定","承诺","安全","可靠","尊重"],
+      resistance: ["但是","不过","问题是","不行","没法","不能","不愿意","再看看","不方便"],
+      positive: ["认可","赞成","不错","可以","支持","感谢","有价值","推进","机会"],
+      hidden: hiddenSignals
+    };
+    const valueLexicon = {
+      "公平": ["公平","边界","责任","背锅","贡献","认可"],
+      "效率": ["效率","尽快","推进","节奏","落地","执行"],
+      "安全": ["风险","稳定","确定","安全","可控","放心"],
+      "专业": ["专业","质量","标准","逻辑","数据","证据"],
+      "成长": ["成长","机会","发展","晋升","学习","挑战"],
+      "自主": ["授权","空间","决定","主导","自主","灵活"],
+      "关系": ["信任","尊重","理解","支持","合作","连接"]
+    };
+    const emergenceWords = ["试试","原型","试点","共创","想到","要不","也许","未来","下一步","小版本","迭代","验证","一起","重新","换个角度","不是","而是"];
+    const factualPattern = /(\d+|[一二三四五六七八九十]+)(天|周|月|年|次|个|万|%|％|小时|分钟|人|家|块|元)|预算|时间|数据|事实|合同|客户|审批|节点|指标|成本|交付/g;
+
+    let lastAnalysis = null;
+
+    const demo = `王总：这个方案我还是担心落地风险。上次项目最后也是我们团队兜底，客户只会说价格太高。
+李经理：我理解你说的风险，但这次客户提到的不只是价格。他们说审批链条里有三个人需要看到试点数据。
+王总：客户每次都说这些，最后还是卡预算。说到底就是嫌贵。
+周顾问：如果我们先不谈全量采购，只做两周试点，会不会降低他们内部风险？
+陈总：这个方向我能接受。问题是试点范围要非常清楚，我不希望再出现边界不清。
+李经理：所以我们可以把试点定义成两个部门、十个账号、两周，目标只验证转化率和实施成本。
+王总：如果是这样，我可以配合，但我要先看到谁负责客户侧协调。
+李经理：客户说预算不是问题，但具体数字他们现在不太方便说，后面看审批节奏。
+王总：这听起来还是有保留。到底是预算没定，还是内部有人没点头？
+李经理：他们说主要是流程问题，先不谈谁拍板，等我回去确认一下。
+陈总：我刚才有点尖锐，是因为我确实担心团队又被临时拉去补洞。只要责任边界清楚，我支持小范围验证。
+周顾问：我听到两个核心点：一个是价格不是唯一问题，另一个是大家需要一个低风险验证路径。也许这次不是卖一个大方案，而是共同设计一个让客户安心的试点。
+王总：这个说法比直接报价靠谱。下一步我建议先问客户，内部谁最担心实施风险。`;
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
+    }
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function splitSentences(text) {
+      const normalized = text.replace(/\r/g, "\n");
+      const out = [];
+      let buf = "";
+      for (const ch of normalized) {
+        if (ch === "\n") {
+          if (buf.trim()) out.push(buf.trim());
+          buf = "";
+          continue;
+        }
+        buf += ch;
+        if ("。！？!?；;".includes(ch)) {
+          if (buf.trim()) out.push(buf.trim());
+          buf = "";
+        }
+      }
+      if (buf.trim()) out.push(buf.trim());
+      return out;
+    }
+
+    function parseTranscript(text) {
+      const rawLines = text.replace(/\r/g, "\n").split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const segments = [];
+      let currentSpeaker = "未知发言人";
+      let hasExplicitSpeaker = false;
+      rawLines.forEach((line, idx) => {
+        const cleaned = line.replace(/^\[[\d:. ,:-]+\]\s*/, "").trim();
+        const match = cleaned.match(/^([^：:]{1,18})[：:]\s*(.+)$/);
+        if (match) {
+          hasExplicitSpeaker = true;
+          currentSpeaker = match[1].trim();
+          splitSentences(match[2]).forEach(sentence => segments.push(makeSegment(currentSpeaker, sentence, idx)));
+        } else {
+          splitSentences(cleaned).forEach(sentence => segments.push(makeSegment(currentSpeaker, sentence, idx)));
+        }
+      });
+      if (!segments.length) return inferUnknownSpeakerTurns(text);
+      if (!hasExplicitSpeaker) return inferUnknownSpeakerTurns(text);
+      return segments;
+    }
+
+    function inferUnknownSpeakerTurns(text) {
+      const turns = extractUnknownTurns(text);
+      if (!turns.length) return splitSentences(text).map((s, i) => makeSegment("未知发言人1", s, i));
+      const speakerCount = inferUnknownSpeakerCount(turns);
+      const assigned = [];
+      let lastSpeaker = 0;
+      turns.forEach((turn, idx) => {
+        let speakerIndex;
+        if (speakerCount === 1) {
+          speakerIndex = 1;
+        } else if (idx === 0) {
+          speakerIndex = 1;
+        } else {
+          const prev = turns[idx - 1] || "";
+          const current = turn || "";
+          const shouldAlternate = /[？?]\s*$|吗[？?。]?$|能不能|是否|为什么|怎么|如何|哪里|多少|是不是/.test(prev)
+            || /^(好|好的|可以|没问题|谢谢|感谢|不行|不是|但是|不过|我|我们|您|你)/.test(current)
+            || Math.abs(current.length - prev.length) > 18;
+          speakerIndex = shouldAlternate ? (lastSpeaker === 1 ? 2 : 1) : lastSpeaker || ((idx % speakerCount) + 1);
+        }
+        lastSpeaker = speakerIndex;
+        splitSentences(turn).forEach(sentence => assigned.push(makeSegment(`未知发言人${speakerIndex}`, sentence, idx)));
+      });
+      return assigned.length ? assigned : [makeSegment("未知发言人1", text.trim(), 0)];
+    }
+
+    function extractUnknownTurns(text) {
+      const turns = [];
+      const quoteRe = /["“]([^"”]{2,800})["”]/g;
+      let m;
+      while ((m = quoteRe.exec(text)) !== null) {
+        const content = m[1].trim();
+        if (content) turns.push(content);
+      }
+      if (turns.length >= 2) return turns;
+      const lines = text.replace(/\r/g, "\n").split(/\n+/).map(s => s.trim()).filter(Boolean);
+      if (lines.length >= 2) return lines.flatMap(line => splitByDialogueMarkers(line));
+      return splitByDialogueMarkers(text);
+    }
+
+    function splitByDialogueMarkers(text) {
+      const normalized = text.replace(/\s+/g, " ").trim();
+      if (!normalized) return [];
+      const parts = normalized
+        .split(/(?=(?:好|好的|没问题|谢谢|感谢|但是|不过|张总|王总|李总|您|你|我们|我)(?:，|。|！|：|:))/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (parts.length > 1) return parts;
+      return splitSentences(normalized);
+    }
+
+    function inferUnknownSpeakerCount(turns) {
+      if (turns.length < 2) return 1;
+      const hasQuestionAnswer = turns.some((t, i) => i < turns.length - 1 && /[？?]|吗|能不能|是否|为什么|怎么|如何|哪里|多少/.test(t));
+      const hasPoliteReply = turns.some(t => /^(好|好的|没问题|谢谢|感谢|可以|不行|不是|但是|不过)/.test(t));
+      return hasQuestionAnswer || hasPoliteReply || turns.length >= 2 ? 2 : 1;
+    }
+
+    function makeSegment(speaker, text, idx) {
+      const emotion = scoreEmotions(text);
+      return {
+        id: "seg_" + (idx + 1) + "_" + Math.random().toString(16).slice(2, 6),
+        index: idx,
+        speaker,
+        text,
+        len: text.length,
+        emotion,
+        factScore: (text.match(factualPattern) || []).length,
+        hiddenScore: countMatches(text, hiddenSignals),
+        emergenceScore: countMatches(text, emergenceWords),
+        resistanceScore: countMatches(text, emotionLexicon.resistance)
+      };
+    }
+
+    function tokenize(text) {
+      const words = [];
+      const clean = text.replace(/[^\u4e00-\u9fa5A-Za-z0-9%％]+/g, " ");
+      if (window.Intl && Intl.Segmenter) {
+        const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+        for (const part of seg.segment(clean)) {
+          const w = part.segment.trim();
+          if (w.length > 1 && !stopWords.has(w)) words.push(w);
+        }
+      } else {
+        clean.split(/\s+/).forEach(part => {
+          if (/[\u4e00-\u9fa5]/.test(part)) {
+            for (let i = 0; i < part.length - 1; i++) {
+              const w = part.slice(i, i + 2);
+              if (!stopWords.has(w)) words.push(w);
+            }
+          } else if (part.length > 1 && !stopWords.has(part)) words.push(part);
+        });
+      }
+      return words.filter(w => !stopWords.has(w) && !/^\d+$/.test(w));
+    }
+
+    function wordCloud(segments) {
+      const map = new Map();
+      tokenize(segments.map(s => s.text).join(" ")).forEach(w => map.set(w, (map.get(w) || 0) + 1));
+      return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 48).map(([word, count]) => ({ word, count }));
+    }
+
+    function countMatches(text, arr) {
+      return arr.reduce((n, w) => n + (text.includes(w) ? 1 : 0), 0);
+    }
+
+    function scoreEmotions(text) {
+      const scores = {};
+      Object.entries(emotionLexicon).forEach(([key, arr]) => scores[key] = countMatches(text, arr));
+      return scores;
+    }
+
+    function topEmotion(score) {
+      const labels = { anger: "不满/愤怒", anxiety: "焦虑/风险感", trust: "信任/安全", resistance: "防御/保留", positive: "支持/积极", hidden: "模糊/隐藏" };
+      const [key, val] = Object.entries(score).sort((a, b) => b[1] - a[1])[0] || ["neutral", 0];
+      return val > 0 ? labels[key] : "中性";
+    }
+
+    function analyzeRepetition(segments) {
+      const speakerClaims = {};
+      segments.forEach(s => {
+        const tokens = tokenize(s.text).slice(0, 8);
+        if (!speakerClaims[s.speaker]) speakerClaims[s.speaker] = [];
+        speakerClaims[s.speaker].push({ segment: s, key: tokens.join(" "), tokens });
+      });
+      const repeated = [];
+      Object.entries(speakerClaims).forEach(([speaker, entries]) => {
+        const local = new Map();
+        entries.forEach(e => {
+          e.tokens.forEach(t => local.set(t, (local.get(t) || 0) + 1));
+        });
+        const hot = [...local.entries()].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        if (hot.length) {
+          const evidenceSegments = entries.filter(e => hot.some(([w]) => e.tokens.includes(w))).slice(0, 3).map(e => e.segment);
+          repeated.push({
+            speaker,
+            claim: hot.map(([w]) => w).join(" / "),
+            count: hot.reduce((n, [, c]) => n + c, 0),
+            segmentId: evidenceSegments[0]?.id || "",
+            evidence: evidenceSegments.map(s => s.text)
+          });
+        }
+      });
+      return repeated.sort((a, b) => b.count - a.count);
+    }
+
+    function analyzeSpeakers(segments) {
+      const bySpeaker = groupBy(segments, s => s.speaker);
+      return Object.entries(bySpeaker).map(([speaker, list]) => {
+        const text = list.map(s => s.text).join("。");
+        const values = Object.entries(valueLexicon)
+          .map(([v, words]) => ({ value: v, score: countMatches(text, words) }))
+          .filter(v => v.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 4);
+        const emotions = list.map(s => topEmotion(s.emotion)).filter(e => e !== "中性");
+        const initial = list.slice(0, Math.max(1, Math.ceil(list.length * .3))).map(s => s.text).join(" ");
+        const final = list.slice(Math.max(0, Math.floor(list.length * .7))).map(s => s.text).join(" ");
+        const change = stanceChange(initial, final);
+        return {
+          speaker,
+          lines: list.length,
+          share: list.reduce((n, s) => n + s.len, 0),
+          role: inferRole(list, segments),
+          emotion: mode(emotions) || "中性",
+          values: values.length ? values : [{ value: "待验证", score: 0 }],
+          longing: inferLonging(values, text),
+          pressure: inferPressure(text),
+          style: inferStyle(list),
+          biography: inferBiography(speaker, list, values),
+          initialStance: summarizeStance(initial),
+          finalStance: summarizeStance(final),
+          changeType: change,
+          evidence: list.slice(0, 2).map(s => s.text)
+        };
+      }).sort((a, b) => b.share - a.share);
+    }
+
+    function groupBy(arr, fn) {
+      return arr.reduce((acc, x) => {
+        const k = fn(x);
+        (acc[k] ||= []).push(x);
+        return acc;
+      }, {});
+    }
+
+    function mode(arr) {
+      const map = new Map();
+      arr.forEach(x => map.set(x, (map.get(x) || 0) + 1));
+      return [...map.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    }
+
+    function inferRole(list, all) {
+      const share = list.length / Math.max(1, all.length);
+      const asks = list.filter(s => /[？?]|如何|怎么|是否|能不能/.test(s.text)).length;
+      const resists = list.reduce((n, s) => n + s.resistanceScore, 0);
+      const emergence = list.reduce((n, s) => n + s.emergenceScore, 0);
+      if (share > .36) return "主导者";
+      if (asks >= 2 || emergence >= 2) return "引导/共创者";
+      if (resists >= 2) return "反对/防御者";
+      return "参与者";
+    }
+
+    function inferLonging(values, text) {
+      if (/认可|贡献|没人提|看见/.test(text)) return "希望贡献被看见并获得具体认可";
+      if (/边界|责任|兜底|背锅/.test(text)) return "希望责任边界清楚，避免模糊兜底";
+      if (/风险|安全|确定|可控/.test(text)) return "希望获得更高确定性和安全感";
+      if (/机会|发展|晋升|成长/.test(text)) return "希望获得成长机会和更高评价";
+      const top = values[0]?.value || "清晰";
+      return `希望围绕“${top}”获得更明确回应`;
+    }
+
+    function inferPressure(text) {
+      if (/预算|价格|成本/.test(text)) return "预算或成本压力";
+      if (/风险|审批|客户|交付/.test(text)) return "外部交付与责任压力";
+      if (/老板|晋升|评价|工资/.test(text)) return "评价与发展压力";
+      if (/团队|员工|情绪|激励/.test(text)) return "团队状态压力";
+      return "压力源尚不明确，需要追问";
+    }
+
+    function inferStyle(list) {
+      const avg = list.reduce((n, s) => n + s.len, 0) / Math.max(1, list.length);
+      const asks = list.filter(s => /[？?]|如何|怎么|是否|能不能/.test(s.text)).length;
+      const neg = list.reduce((n, s) => n + s.resistanceScore, 0);
+      if (asks / list.length > .35) return "提问引导型";
+      if (neg >= 2) return "风险敏感/防御型";
+      if (avg > 45) return "解释充分/铺陈型";
+      return "简洁表达型";
+    }
+
+    function inferBiography(speaker, list, values) {
+      const text = list.map(s => s.text).join("。");
+      const role = inferRole(list, list);
+      const top = values[0]?.value || "结果";
+      let exp = "从发言看，TA 的真实经历仍需验证。";
+      if (/项目|交付|客户|兜底|落地/.test(text)) exp = "可能长期参与项目推进、客户交付或问题兜底，因此对落地风险较敏感。";
+      if (/预算|审批|合同|价格/.test(text)) exp = "可能熟悉商业决策或预算审批流程，关注投入产出和成交条件。";
+      if (/团队|员工|贡献|认可|边界/.test(text)) exp = "可能有团队协作或管理经历，对贡献确认和责任边界较敏感。";
+      return `${speaker} 在本场中更像“${role}”。${exp} 其表达反复指向“${top}”这一价值线索。该小传是基于文本证据的工作假设，不是人格定论。`;
+    }
+
+    function summarizeStance(text) {
+      if (!text.trim()) return "材料不足";
+      if (/不行|不能|接受不了|风险|担心|但是|不过/.test(text)) return "偏谨慎或保留";
+      if (/可以|支持|试试|推进|认可|赞成/.test(text)) return "偏开放或支持";
+      if (/为什么|如何|怎么|是否|能不能/.test(text)) return "偏探索或澄清";
+      return "立场不明显";
+    }
+
+    function stanceChange(initial, final) {
+      const a = summarizeStance(initial), b = summarizeStance(final);
+      if (a === b) return "无明显变化";
+      if (a.includes("谨慎") && b.includes("开放")) return "立场软化";
+      if (a.includes("开放") && b.includes("谨慎")) return "立场收紧";
+      return "出现表达重心变化";
+    }
+
+    function analyzeHidden(segments) {
+      return segments
+        .filter((s, idx) => isHiddenSignal(s, segments[idx - 1]))
+        .map(s => ({
+          segmentId: s.id,
+          speaker: s.speaker,
+          text: s.text,
+          hypothesis: hiddenReason(s.text),
+          questions: followUpQuestions(s.text)
+        }))
+        .slice(0, 12);
+    }
+
+    function isHiddenSignal(segment, previousSegment) {
+      const text = segment.text || "";
+      if (segment.hiddenScore || hiddenSignalPattern.test(text)) return true;
+      if (/先不谈(谁|预算|价格|数字|金额|拍板|责任|负责人|决策|审批|合同|权限)/.test(text)) return true;
+      if (/不是问题|不重要|没关系|不用管|先别/.test(text) && !/(因为|数据|证据|具体|负责人|时间|金额|数字)/.test(text)) return true;
+      if (previousSegment && /[？?]|谁|多少|哪里|什么时候|怎么|如何|是否|能不能|为什么/.test(previousSegment.text || "")) {
+        const lacksDirectAnswer = !/(是|不是|可以|不可以|能|不能|会|不会|负责|时间|预算|金额|数字|因为|原因是)/.test(text);
+        if (lacksDirectAnswer || hiddenSignalPattern.test(text)) return true;
+      }
+      return false;
+    }
+
+    function hiddenReason(text) {
+      if (/预算|价格|审批|合同/.test(text)) return "可能在保留商业或审批筹码";
+      if (/责任|边界|兜底|背锅/.test(text)) return "可能担心被追责或承担模糊责任";
+      if (/流程|内部|拍板|权限|负责人|谁/.test(text)) return "可能在回避真实决策链或关键责任人";
+      if (/回去确认|再同步|后面看|再看看|以后再|晚点/.test(text)) return "可能通过延期应答争取时间，或暂时没有授权直接回答";
+      if (/不是问题|不重要|先别纠结/.test(text)) return "可能在降低对方追问意愿，真实阻力仍需验证";
+      if (/不方便|不好讲/.test(text)) return "可能存在权力关系或关系保护";
+      return "可能尚未想清楚，或不愿在当前场合完全表达";
+    }
+
+    function followUpQuestions(text) {
+      if (/预算|价格|审批/.test(text)) return ["如果只看内部推进，最容易卡在哪个环节？", "除了价格，还有谁需要对这个决定感到安全？"];
+      if (/风险|责任|边界/.test(text)) return ["你最担心哪类责任最后落到自己身上？", "什么样的边界会让你觉得可控？"];
+      if (/流程|内部|拍板|权限|负责人|谁/.test(text)) return ["这个流程里最终拍板的人是谁？", "如果他不同意，最可能卡在哪个理由上？"];
+      if (/回去确认|再同步|后面看|再看看|以后再|晚点/.test(text)) return ["你需要确认的是事实、权限，还是对方态度？", "我们什么时候可以拿到明确答复？"];
+      return ["这个判断背后最关键的顾虑是什么？", "如果可以更直接一点，真正不方便说的是哪一部分？"];
+    }
+
+    function analyzeEmergence(segments) {
+      const candidates = segments.filter(s => s.emergenceScore || /可以先|要不|试点|原型|下一步|不是.*而是|听你.*想到/.test(s.text));
+      return candidates.map((s, i) => ({
+        idea: s.text,
+        speaker: s.speaker,
+        path: segments.slice(Math.max(0, segments.indexOf(s) - 2), segments.indexOf(s) + 2).map(x => `${x.speaker}: ${x.text}`),
+        fieldFeature: i === 0 ? "场域开始从立场表达转向共同解决问题" : "新想法被补充或具体化",
+        trend: inferTrend(s.text)
+      })).slice(0, 8);
+    }
+
+    function inferTrend(text) {
+      if (/试点|小版本|验证/.test(text)) return "更可能走向低风险试点和快速验证";
+      if (/一起|共创|共同/.test(text)) return "更可能走向共同设计和协作推进";
+      if (/下一步|推进/.test(text)) return "更可能形成行动导向的后续安排";
+      return "未来趋势需要结合后续回应继续观察";
+    }
+
+    function analyzeRelations(segments, speakers) {
+      const edges = [];
+      for (let i = 1; i < segments.length; i++) {
+        const prev = segments[i - 1], cur = segments[i];
+        if (prev.speaker === cur.speaker) continue;
+        let type = "回应";
+        let weight = 1;
+        if (/同意|理解|支持|补充|认可|可以/.test(cur.text)) { type = "支持"; weight = 2; }
+        if (/但是|不行|不能|问题是|接受不了|不是/.test(cur.text)) { type = "对抗"; weight = 2; }
+        if (/为什么|如何|怎么|能不能|是否/.test(cur.text)) { type = "澄清"; weight = 1.5; }
+        edges.push({ from: cur.speaker, to: prev.speaker, type, weight, text: cur.text, segmentId: cur.id });
+      }
+      const merged = new Map();
+      edges.forEach(e => {
+        const k = `${e.from}->${e.to}:${e.type}`;
+        if (!merged.has(k)) merged.set(k, { ...e, weight: 0, count: 0, segmentId: e.segmentId });
+        merged.get(k).weight += e.weight;
+        merged.get(k).count += 1;
+      });
+      return [...merged.values()].sort((a, b) => b.weight - a.weight).slice(0, 24);
+    }
+
+    function diagnostics(a) {
+      const speakerLabels = a.speakers.map(s => s.speaker);
+      const inferredSpeakers = speakerLabels.filter(s => /^未知发言人\d+$/.test(s)).length;
+      const namedSpeakers = speakerLabels.filter(s => !/^未知发言人/.test(s)).length;
+      const effectiveSpeakers = speakerLabels.length;
+      const hasMultiSpeaker = effectiveSpeakers >= 2;
+      const hasCrossTalk = a.relations.length > 0;
+      const hiddenSignalCount = a.segments.filter((s, idx) => isHiddenSignal(s, a.segments[idx - 1])).length;
+      const hasQuestion = a.segments.some(s => /[？?]|如何|怎么|是否|能不能|哪里|什么/.test(s.text));
+      return {
+        namedSpeakers,
+        hasMultiSpeaker,
+        hasCrossTalk,
+        hiddenSignalCount,
+        hasQuestion,
+        totalSegments: a.segments.length,
+        effectiveSpeakers,
+        inferredSpeakers
+      };
+    }
+
+    function requirementRow(ok, text, pass = "OK", miss = "NEED") {
+      return `<div class="requirement ${ok ? "" : "miss"}"><span>${escapeHtml(text)}</span><span class="state">${ok ? pass : miss}</span></div>`;
+    }
+
+    function relationPrereqPanel(a) {
+      const d = diagnostics(a);
+      return `<div class="card span-12">
+        <h4>关系网络运行前提 <span class="tag warn">数据检查</span></h4>
+        <div class="sub">关系网络不是只看一段独白，而是根据“谁回应了谁”来画边。系统需要识别至少两个发言人，并且文本中存在跨人回应、支持、反驳、澄清或追问。</div>
+        <div class="requirements">
+          ${requirementRow(d.hasMultiSpeaker, `至少两个发言人。当前识别到 ${d.effectiveSpeakers || 0} 个，其中 ${d.inferredSpeakers || 0} 个为系统按上下文推断的未知发言人。`)}
+          ${requirementRow(d.totalSegments >= 3, `至少 3 个对话片段。当前 ${d.totalSegments} 个片段。`)}
+          ${requirementRow(d.hasCrossTalk, `存在跨人回应。当前 ${a.relations.length} 条关系边。`)}
+        </div>
+        <div class="example">建议格式：
+张三：我担心这个方案落地风险。
+李四：我理解你的担心，但客户这次提到了审批链条。
+张三：如果只是两周试点，我可以接受。</div>
+      </div>`;
+    }
+
+    function hiddenPrereqPanel(a) {
+      const d = diagnostics(a);
+      return `<div class="card span-12">
+        <h4>言外之意运行前提 <span class="tag warn">数据检查</span></h4>
+        <div class="sub">言外之意不是凭空读心，只在文本出现“模糊、回避、矛盾、保留、沉默替代、关键问题未回答”等证据时触发。没有这些证据时，系统会明确输出材料不足。</div>
+        <div class="requirements">
+          ${requirementRow(d.hiddenSignalCount > 0, `出现模糊/回避表达。当前 ${d.hiddenSignalCount} 处。例：不方便说、后面看、流程问题、先不谈、我回去确认、不是问题。`)}
+          ${requirementRow(d.hasQuestion, `存在追问或关键问题。当前${d.hasQuestion ? "已发现" : "未发现"}问句。`)}
+          ${requirementRow(d.totalSegments >= 3, `上下文至少 3 个片段，便于判断是否答非所问。当前 ${d.totalSegments} 个片段。`)}
+        </div>
+        <div class="example">更容易触发的文本：
+甲方：预算这个不太方便现在说，后面看吧。
+乙方：如果不谈具体数字，内部审批最容易卡在哪里？
+甲方：差不多就是流程问题，先不谈谁拍板，我回去确认。</div>
+      </div>`;
+    }
+
+    function listeningLayers(segments, cloud, repeated, hidden, emergence) {
+      const factCount = segments.reduce((n, s) => n + s.factScore, 0);
+      const emotionCount = segments.reduce((n, s) => n + Object.values(s.emotion).reduce((a, b) => a + b, 0), 0);
+      const downloading = Math.min(100, repeated.reduce((n, x) => n + x.count, 0) * 9 + cloud.slice(0, 6).reduce((n, w) => n + w.count, 0));
+      const factual = Math.min(100, factCount * 14 + segments.filter(s => /数据|事实|具体|时间|预算|客户|审批/.test(s.text)).length * 8);
+      const empathic = Math.min(100, emotionCount * 8 + hidden.length * 5 + segments.filter(s => /理解|感受|担心|希望|需要|渴望|尊重/.test(s.text)).length * 10);
+      const generative = Math.min(100, emergence.length * 18 + segments.filter(s => /试点|原型|共创|未来|下一步|试试|也许/.test(s.text)).length * 8);
+      return { downloading, factual, empathic, generative };
+    }
+
+    function sceneStrategy(scenario, analysis) {
+      const map = {
+        trust: {
+          title: "增加信任",
+          model: "真诚 + 逻辑 + 情绪稳定 + 清晰 + 得体",
+          focus: ["先承认对方情绪，再解释事实", "把承诺具体化到时间、责任人和边界", "减少自我辩护，增加透明信息"],
+          avoid: ["用宏大口号替代具体承诺", "忽视对方没被接住的情绪", "过早推动对方表态"],
+          script: "我先确认一下，我听到你真正担心的不是单点问题，而是后续责任和风险是否可控。我们可以先把边界、负责人和验证指标写清楚，再决定是否推进。"
+        },
+        sales: {
+          title: "销售跟进",
+          model: "RAPPORT + SPIN + FABE + AIDA",
+          focus: ["用 SPIN 追问客户处境、问题、影响和收益", "把方案压缩成可验证试点", "用证据替代推销式表达"],
+          avoid: ["直接报价或反复解释功能", "把所有异议都归因为价格", "忽略客户内部审批和风险承担人"],
+          script: "如果先不谈全量采购，只看一个低风险试点，你们内部最需要被验证的指标是什么？谁需要看到这些数据才会觉得安全？"
+        },
+        motivation: {
+          title: "成员激励",
+          model: "心理安全 + 积极倾听 + 具体赞赏 + 长期发展",
+          focus: ["让成员成为对话中心", "复述贡献和困难", "具体指出已有成就，再谈下一步期待"],
+          avoid: ["泛泛表扬", "只谈任务不谈感受", "把情绪表达当成态度问题"],
+          script: "我听到你不是不愿意承担，而是希望贡献和边界都被看见。我们先把你已经完成的部分说清楚，再一起确认下一阶段需要哪些资源。"
+        },
+        promotion: {
+          title: "争取晋升",
+          model: "评价标准 + 价值证据 + 发展意愿 + 谈判节奏",
+          focus: ["先询问上级评价标准", "用数据证明业务价值", "把晋升请求连接到组织需要"],
+          avoid: ["只说自己辛苦", "在证据不足时直接施压", "没有书面跟进"],
+          script: "我想先听听您对我近阶段工作的评价，尤其是如果要承担更高层级职责，还差哪些关键标准。我也准备了几个业务结果，想和您对齐下一步路径。"
+        },
+        negotiation: {
+          title: "商业谈判",
+          model: "利益/立场分离 + BATNA + 校准问题 + 让步策略",
+          focus: ["用什么/如何问题降低防御", "识别不可让步项和可交换条件", "每次让步都换取对方承诺"],
+          avoid: ["一次性让完空间", "陷入对错争辩", "过早暴露底线"],
+          script: "这个条件背后你们最想保护的是什么？如果我们调整范围或节奏，怎样的版本会让双方都觉得风险可控？"
+        }
+      };
+      const s = map[scenario];
+      const topHidden = analysis.hidden[0]?.hypothesis || "暂无强隐藏信息线索";
+      const topEmergence = analysis.emergence[0]?.trend || "尚未形成明确共创趋势";
+      return { ...s, topHidden, topEmergence };
+    }
+
+    function riskAndTemp(layers, hidden, relations) {
+      const conflict = relations.filter(r => r.type === "对抗").reduce((n, r) => n + r.count, 0);
+      const support = relations.filter(r => r.type === "支持").reduce((n, r) => n + r.count, 0);
+      const temp = conflict > support + 1 ? "紧张" : support > conflict + 1 ? "可协作" : "审慎";
+      const risk = hidden.length > 4 || conflict > 3 ? "中高" : hidden.length > 1 ? "中" : "低";
+      return { temp, risk };
+    }
+
+    function showError(message) {
+      setResultsVisible(false);
+      $("#analysisState").textContent = "ERROR";
+      $("#empty").innerHTML = `<div><b>分析没有完成</b><span>${escapeHtml(message)}</span></div>`;
+    }
+
+    function setResultsVisible(visible) {
+      const empty = $("#empty");
+      const views = $("#views");
+      empty.hidden = visible;
+      views.hidden = !visible;
+      empty.style.display = visible ? "none" : "grid";
+      views.style.display = visible ? "block" : "none";
+    }
+
+    function restoreEmpty() {
+      $("#empty").innerHTML = `<div>
+              <b>等待对话稿</b>
+              <span>粘贴文本后点击“生成场域模型”。你之后发来的测试稿也可以直接放进这里跑。</span>
+            </div>`;
+    }
+
+    function runAnalysis() {
+      const text = $("#transcript").value.trim();
+      if (!text) {
+        restoreEmpty();
+        setResultsVisible(false);
+        $("#analysisState").textContent = "READY";
+        return;
+      }
+      const segments = parseTranscript(text);
+      const cloud = wordCloud(segments);
+      const repeated = analyzeRepetition(segments);
+      const speakers = analyzeSpeakers(segments);
+      const hidden = analyzeHidden(segments);
+      const emergence = analyzeEmergence(segments);
+      const relations = analyzeRelations(segments, speakers);
+      const layers = listeningLayers(segments, cloud, repeated, hidden, emergence);
+      const field = riskAndTemp(layers, hidden, relations);
+      const scenario = $("#scenario").value;
+      const analysis = { scenario, segments, cloud, repeated, speakers, hidden, emergence, relations, layers, field };
+      analysis.strategy = sceneStrategy(scenario, analysis);
+      lastAnalysis = analysis;
+      render(analysis);
+    }
+
+    function safeRunAnalysis() {
+      try {
+        restoreEmpty();
+        runAnalysis();
+      } catch (err) {
+        console.error(err);
+        showError("脚本已捕获错误：" + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    function render(a) {
+      setResultsVisible(true);
+      $("#analysisState").textContent = "MODEL READY";
+      $("#speakerCount").textContent = a.speakers.length;
+      $("#segmentCount").textContent = a.segments.length;
+      $("#fieldTemp").textContent = a.field.temp;
+      $("#riskLevel").textContent = a.field.risk;
+      renderOverview(a);
+      renderUTheory(a);
+      renderPeople(a);
+      renderRelations(a);
+      renderHidden(a);
+      renderStrategy(a);
+      renderEvidence(a);
+    }
+
+    function renderOverview(a) {
+      $("#overview").innerHTML = `
+        <div class="grid">
+          ${metricCard("下载聆听", a.layers.downloading, "旧观点重复、标签化判断和高频词循环", "span-3")}
+          ${metricCard("事实聆听", a.layers.factual, "新事实、数字、审批、预算和具体约束", "span-3")}
+          ${metricCard("同理心聆听", a.layers.empathic, "情绪、需求、价值观和未被接住的话", "span-3")}
+          ${metricCard("生成性聆听", a.layers.generative, "现场生成的新想法、试点和共创趋势", "span-3")}
+          <div class="card span-7">
+            <h4>关键词云 <span class="tag">去虚词</span></h4>
+            <div class="cloud">${a.cloud.map(w => `<span class="word" style="font-size:${Math.min(30, 12 + w.count * 3)}px">${escapeHtml(w.word)} <small>${w.count}</small></span>`).join("") || "暂无关键词"}</div>
+          </div>
+          <div class="card span-5">
+            <h4>场域判断 <span class="tag ${a.field.risk === "中高" ? "red" : "green"}">${a.field.risk}</span></h4>
+            <div class="list">
+              <div class="item"><b>场域温度：</b>${a.field.temp}</div>
+              <div class="item"><b>主导模式：</b>${dominantLayer(a.layers)}</div>
+              <div class="item"><b>共创潜力：</b>${a.layers.generative > 50 ? "较强，已出现可延展的新想法" : "仍需引导，生成性内容不足"}</div>
+              <div class="item"><b>优先动作：</b>${a.strategy.focus[0]}</div>
+            </div>
+          </div>
+          <div class="card span-12">
+            <h4>旧观点重复 <span class="tag warn">点击定位</span></h4>
+            <div class="list">${a.repeated.slice(0, 6).map(r => repeatedItem(r)).join("") || `<div class="item">没有发现明显重复表达。若文本较短，这一结论置信度较低。</div>`}</div>
+          </div>
+        </div>`;
+      bindLocators("#overview");
+    }
+
+    function repeatedItem(r) {
+      return `<div class="item locatable" data-segment-id="${escapeHtml(r.segmentId || "")}" title="点击定位到左侧第一条证据原文"><b>${escapeHtml(r.speaker)}</b> 反复围绕：${escapeHtml(r.claim)}<div class="quote">${escapeHtml(r.evidence.join(" / "))}</div></div>`;
+    }
+
+    function metricCard(title, val, desc, cls) {
+      return `<div class="card ${cls}">
+        <h4>${title}</h4>
+        <div class="value">${Math.round(val)}</div>
+        <div class="bar"><i style="width:${Math.min(100, val)}%"></i></div>
+        <div class="sub">${desc}</div>
+      </div>`;
+    }
+
+    function dominantLayer(layers) {
+      const label = { downloading: "下载聆听偏强：旧判断和重复表达仍在牵引对话", factual: "事实聆听偏强：对话围绕事实、约束和分歧展开", empathic: "同理心聆听偏强：情绪、价值观和需要较突出", generative: "生成性聆听偏强：现场出现共创和未来可能性" };
+      return label[Object.entries(layers).sort((a, b) => b[1] - a[1])[0][0]];
+    }
+
+    function renderUTheory(a) {
+      const facts = a.segments.filter(s => s.factScore).slice(0, 8);
+      const rhythms = rhythmEvents(a);
+      $("#uTheory").innerHTML = `
+        <div class="grid">
+          <div class="card span-6"><h4>事实与新信息 <span class="tag">点击定位</span></h4><div class="list">${facts.map(s => item(s.speaker, s.text, s.id)).join("") || emptyLine("暂无强事实线索")}</div></div>
+          <div class="card span-6"><h4>情绪/节奏突变 <span class="tag warn">点击定位</span></h4><div class="timeline">${rhythms.map(e => `<div class="event locatable" data-segment-id="${escapeHtml(e.id)}" title="点击定位到左侧原文"><b>${escapeHtml(e.speaker)}</b>：${escapeHtml(e.text)}<br><span class="sub">${e.reason}</span></div>`).join("") || emptyLine("暂无明显突变")}</div></div>
+          <div class="card span-6"><h4>同理心线索 <span class="tag violet">Open Heart</span></h4><div class="list">${a.speakers.map(p => `<div class="item"><b>${escapeHtml(p.speaker)}</b>：${escapeHtml(p.emotion)}；价值观：${p.values.map(v => v.value).join("、")}；渴望：${escapeHtml(p.longing)}</div>`).join("")}</div></div>
+          <div class="card span-6"><h4>生成性内容 <span class="tag green">Open Will</span></h4><div class="list">${a.emergence.map(e => `<div class="item"><b>${escapeHtml(e.speaker)}</b>：${escapeHtml(e.idea)}<div class="quote">${escapeHtml(e.fieldFeature)}；${escapeHtml(e.trend)}</div></div>`).join("") || emptyLine("暂无明显现场生成内容")}</div></div>
+        </div>`;
+      bindLocators("#uTheory");
+    }
+
+    function rhythmEvents(a) {
+      const avg = a.segments.reduce((n, s) => n + s.len, 0) / Math.max(1, a.segments.length);
+      return a.segments.filter(s => s.len > avg * 1.55 || s.resistanceScore > 0 || topEmotion(s.emotion) !== "中性").slice(0, 10).map(s => ({
+        id: s.id,
+        speaker: s.speaker,
+        text: s.text,
+        reason: s.len > avg * 1.55 ? "发言长度显著变长，可能进入解释、防御或澄清。" : `出现${topEmotion(s.emotion)}信号。`
+      }));
+    }
+
+    function renderPeople(a) {
+      const inferredNotice = a.speakers.some(p => /^未知发言人\d+$/.test(p.speaker))
+        ? `<div class="card span-12"><h4>发言人推断说明 <span class="tag warn">可校正</span></h4><div class="sub">文本没有明确“姓名：内容”标签时，系统会根据引号段落、换行、问答关系和轮流发言模式推断为“未知发言人1/2”。这是便于分析关系网络的工作假设，不代表真实身份。若要提高准确度，请把原文整理成“张三：...”格式。</div></div>`
+        : "";
+      $("#people").innerHTML = `
+        <div class="grid">${inferredNotice}</div>
+        <div class="matrix">
+          ${a.speakers.map(p => `<article class="speaker-card">
+            <h5>${escapeHtml(p.speaker)} <span class="tag">${escapeHtml(p.role)}</span></h5>
+            <div class="tag green">${escapeHtml(p.emotion)}</div>
+            ${p.values.map(v => `<span class="tag">${escapeHtml(v.value)}</span>`).join("")}
+            <div class="item" style="margin-top:10px"><b>渴望：</b>${escapeHtml(p.longing)}</div>
+            <div class="item"><b>压力：</b>${escapeHtml(p.pressure)}</div>
+            <div class="item"><b>风格：</b>${escapeHtml(p.style)}</div>
+            <div class="item"><b>立场变化：</b>${escapeHtml(p.initialStance)} → ${escapeHtml(p.finalStance)}；${escapeHtml(p.changeType)}</div>
+            <div class="quote">${escapeHtml(p.biography)}</div>
+          </article>`).join("")}
+        </div>`;
+    }
+
+    function renderRelations(a) {
+      const prereq = relationPrereqPanel(a);
+      $("#relations").innerHTML = `
+        <div class="grid">
+          ${prereq}
+          <div class="card span-7"><h4>关系网络 <span class="tag">support / conflict</span></h4><canvas class="graph" id="relationCanvas" width="900" height="360"></canvas></div>
+          <div class="card span-5"><h4>关系互动证据 <span class="tag">点击定位</span></h4><div class="list">${a.relations.map(r => relationItem(r)).join("") || emptyLine("暂无跨人回应")}</div></div>
+        </div>`;
+      bindLocators("#relations");
+      requestAnimationFrame(() => drawGraph(a));
+    }
+
+    function relationItem(r) {
+      return `<div class="item locatable" data-segment-id="${escapeHtml(r.segmentId || "")}" title="点击定位到左侧原文"><b>${escapeHtml(r.from)} → ${escapeHtml(r.to)}</b> <span class="tag ${r.type === "对抗" ? "red" : r.type === "支持" ? "green" : ""}">${r.type}</span><div class="quote">${escapeHtml(r.text)}</div></div>`;
+    }
+
+    function drawGraph(a) {
+      const canvas = $("#relationCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const names = a.speakers.map(s => s.speaker);
+      const cx = w / 2, cy = h / 2, radius = Math.min(w, h) * .32;
+      const pos = {};
+      names.forEach((name, i) => {
+        const ang = -Math.PI / 2 + i * Math.PI * 2 / Math.max(1, names.length);
+        pos[name] = { x: cx + Math.cos(ang) * radius, y: cy + Math.sin(ang) * radius };
+      });
+      a.relations.forEach(e => {
+        if (!pos[e.from] || !pos[e.to]) return;
+        ctx.beginPath();
+        ctx.moveTo(pos[e.from].x, pos[e.from].y);
+        ctx.lineTo(pos[e.to].x, pos[e.to].y);
+        ctx.strokeStyle = e.type === "对抗" ? "#e30613" : e.type === "支持" ? "#127a3a" : "#111111";
+        ctx.lineWidth = Math.min(5, 1 + e.weight * .4);
+        ctx.stroke();
+      });
+      names.forEach(name => {
+        const p = pos[name];
+        const label = graphLabel(name);
+        ctx.font = "14px Microsoft YaHei, Segoe UI";
+        const nodeW = Math.max(72, Math.min(132, ctx.measureText(label).width + 26));
+        const nodeH = 38;
+        drawRoundRect(ctx, p.x - nodeW / 2, p.y - nodeH / 2, nodeW, nodeH, 19);
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#111111";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, p.x, p.y);
+      });
+    }
+
+    function graphLabel(name) {
+      const unknown = String(name).match(/^未知发言人(\d+)$/);
+      if (unknown) return `未知发言人${unknown[1]}`;
+      return String(name).length > 8 ? String(name).slice(0, 8) : String(name);
+    }
+
+    function drawRoundRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + width - r, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+      ctx.lineTo(x + width, y + height - r);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+      ctx.lineTo(x + r, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function renderHidden(a) {
+      const prereq = hiddenPrereqPanel(a);
+      $("#hidden").innerHTML = `
+        <div class="grid">
+          ${prereq}
+          <div class="card span-6"><h4>信息隐藏假设 <span class="tag warn">点击定位</span></h4><div class="list">${a.hidden.map(h => `<div class="item locatable" data-segment-id="${escapeHtml(h.segmentId || "")}" title="点击定位到左侧原文"><b>${escapeHtml(h.speaker)}</b>：${escapeHtml(h.text)}<div class="quote">${escapeHtml(h.hypothesis)}</div></div>`).join("") || emptyLine("暂无明显隐藏线索")}</div></div>
+          <div class="card span-6"><h4>后续挖掘问题</h4><div class="list">${a.hidden.flatMap(h => h.questions.map(q => `<div class="item"><b>${escapeHtml(h.speaker)}</b>：${escapeHtml(q)}</div>`)).slice(0, 12).join("") || emptyLine("无需追问或材料不足")}</div></div>
+        </div>`;
+      bindLocators("#hidden");
+    }
+
+    function renderStrategy(a) {
+      const s = a.strategy;
+      $("#strategy").innerHTML = `
+        <div class="grid">
+          <div class="card span-5">
+            <h4>${escapeHtml(s.title)} <span class="tag violet">${escapeHtml(s.model)}</span></h4>
+            <div class="item"><b>隐藏风险：</b>${escapeHtml(s.topHidden)}</div>
+            <div class="item"><b>共创趋势：</b>${escapeHtml(s.topEmergence)}</div>
+          </div>
+          <div class="card span-7"><h4>行动重点</h4><div class="list">${s.focus.map(x => `<div class="item">${escapeHtml(x)}</div>`).join("")}</div></div>
+          <div class="card span-6"><h4>不建议做</h4><div class="list">${s.avoid.map(x => `<div class="item">${escapeHtml(x)}</div>`).join("")}</div></div>
+          <div class="card span-6"><h4>下一轮话术</h4><div class="item">${escapeHtml(s.script)}</div></div>
+        </div>`;
+    }
+
+    function renderEvidence(a) {
+      $("#evidence").innerHTML = `<div class="card span-12"><h4>场域模型 JSON</h4><pre class="mono">${escapeHtml(JSON.stringify({
+        field: a.field,
+        layers: a.layers,
+        speakers: a.speakers,
+        repeated: a.repeated,
+        hidden: a.hidden,
+        emergence: a.emergence,
+        relations: a.relations,
+        strategy: a.strategy
+      }, null, 2))}</pre></div>`;
+    }
+
+    function item(speaker, text, segmentId = "") {
+      const attrs = segmentId ? ` class="item locatable" data-segment-id="${escapeHtml(segmentId)}" title="点击定位到左侧原文"` : ` class="item"`;
+      return `<div${attrs}><b>${escapeHtml(speaker)}</b>：${escapeHtml(text)}</div>`;
+    }
+
+    function emptyLine(text) {
+      return `<div class="item">${escapeHtml(text)}</div>`;
+    }
+
+    function bindLocators(rootSelector) {
+      const root = $(rootSelector);
+      if (!root || !root.querySelectorAll) return;
+      [...root.querySelectorAll(".locatable")].forEach(el => {
+        el.addEventListener("click", () => locateSegment(el.dataset.segmentId));
+      });
+    }
+
+    function locateSegment(segmentId) {
+      if (!lastAnalysis || !segmentId) return;
+      const segment = lastAnalysis.segments.find(s => s.id === segmentId);
+      if (!segment) return;
+      const textarea = $("#transcript");
+      const text = textarea.value;
+      const needle = segment.text.trim();
+      let start = text.indexOf(needle);
+      if (start < 0) {
+        const compactNeedle = needle.replace(/\s+/g, "");
+        const compactText = text.replace(/\s+/g, "");
+        const compactIndex = compactText.indexOf(compactNeedle);
+        if (compactIndex >= 0) start = mapCompactIndex(text, compactIndex);
+      }
+      if (start < 0) {
+        flashTextarea();
+        $("#analysisState").textContent = "TEXT NOT FOUND";
+        return;
+      }
+      const end = start + needle.length;
+      textarea.focus();
+      textarea.setSelectionRange(start, end);
+      centerTextareaSelection(textarea, start);
+      flashTextarea();
+      $("#analysisState").textContent = "CONTEXT LOCATED";
+      window.setTimeout(() => {
+        if ($("#analysisState").textContent === "CONTEXT LOCATED") $("#analysisState").textContent = "MODEL READY";
+      }, 1400);
+    }
+
+    function mapCompactIndex(text, compactIndex) {
+      let compactPos = 0;
+      for (let i = 0; i < text.length; i++) {
+        if (/\s/.test(text[i])) continue;
+        if (compactPos === compactIndex) return i;
+        compactPos++;
+      }
+      return -1;
+    }
+
+    function centerTextareaSelection(textarea, index) {
+      const targetTop = measureTextareaIndexTop(textarea, index);
+      if (Number.isFinite(targetTop)) {
+        const target = Math.max(0, targetTop - textarea.clientHeight / 2);
+        textarea.scrollTop = target;
+        requestAnimationFrame(() => { textarea.scrollTop = target; });
+        return;
+      }
+      const before = textarea.value.slice(0, index);
+      const line = before.split("\n").length - 1;
+      const computed = window.getComputedStyle ? window.getComputedStyle(textarea) : null;
+      const lineHeight = computed ? parseFloat(computed.lineHeight) || 22 : 22;
+      textarea.scrollTop = Math.max(0, line * lineHeight - textarea.clientHeight / 2);
+    }
+
+    function measureTextareaIndexTop(textarea, index) {
+      if (!document.body || !window.getComputedStyle) return NaN;
+      const style = window.getComputedStyle(textarea);
+      const mirror = document.createElement("div");
+      const marker = document.createElement("span");
+      const copyProps = [
+        "boxSizing", "width", "fontFamily", "fontSize", "fontWeight", "fontStyle",
+        "letterSpacing", "textTransform", "wordSpacing", "lineHeight", "paddingTop",
+        "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth",
+        "borderRightWidth", "borderBottomWidth", "borderLeftWidth"
+      ];
+      copyProps.forEach(prop => { mirror.style[prop] = style[prop]; });
+      mirror.style.position = "absolute";
+      mirror.style.left = "-9999px";
+      mirror.style.top = "0";
+      mirror.style.height = "auto";
+      mirror.style.minHeight = "0";
+      mirror.style.overflow = "hidden";
+      mirror.style.whiteSpace = "pre-wrap";
+      mirror.style.wordBreak = "break-word";
+      mirror.style.overflowWrap = "break-word";
+      mirror.style.visibility = "hidden";
+      mirror.textContent = textarea.value.slice(0, index);
+      marker.textContent = textarea.value.slice(index, index + 1) || ".";
+      mirror.appendChild(marker);
+      document.body.appendChild(mirror);
+      const top = marker.offsetTop;
+      mirror.remove();
+      return top;
+    }
+
+    function flashTextarea() {
+      const textarea = $("#transcript");
+      textarea.classList.remove("context-flash");
+      void textarea.offsetWidth;
+      textarea.classList.add("context-flash");
+    }
+
+    function toMarkdown(a) {
+      if (!a) return "";
+      return `# 聆听者场域分析报告
+
+## 场域摘要
+- 场域温度：${a.field.temp}
+- 推断风险：${a.field.risk}
+- 主导模式：${dominantLayer(a.layers)}
+
+## U 型四层聆听
+- 下载聆听：${Math.round(a.layers.downloading)}
+- 事实聆听：${Math.round(a.layers.factual)}
+- 同理心聆听：${Math.round(a.layers.empathic)}
+- 生成性聆听：${Math.round(a.layers.generative)}
+
+## 发言人画像
+${a.speakers.map(p => `### ${p.speaker}
+- 角色：${p.role}
+- 情绪：${p.emotion}
+- 价值观：${p.values.map(v => v.value).join("、")}
+- 渴望：${p.longing}
+- 立场变化：${p.initialStance} -> ${p.finalStance}；${p.changeType}
+- 小传：${p.biography}`).join("\n\n")}
+
+## 信息隐藏线索
+${a.hidden.map(h => `- ${h.speaker}: ${h.hypothesis}。证据：“${h.text}”`).join("\n") || "- 暂无明显线索"}
+
+## 生成性内容
+${a.emergence.map(e => `- ${e.speaker}: ${e.idea}。趋势：${e.trend}`).join("\n") || "- 暂无明显生成性内容"}
+
+## ${a.strategy.title}建议
+- 模型：${a.strategy.model}
+${a.strategy.focus.map(x => `- ${x}`).join("\n")}
+
+### 下一轮话术
+${a.strategy.script}
+`;
+    }
+
+    function download(name, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $("#analyzeBtn").addEventListener("click", safeRunAnalysis);
+    $("#loadDemo").addEventListener("click", () => { $("#transcript").value = demo; safeRunAnalysis(); });
+    $("#clearBtn").addEventListener("click", () => {
+      $("#transcript").value = "";
+      lastAnalysis = null;
+      restoreEmpty();
+      setResultsVisible(false);
+      $("#analysisState").textContent = "READY";
+      ["speakerCount","segmentCount"].forEach(id => $("#" + id).textContent = "0");
+      $("#fieldTemp").textContent = "待机";
+      $("#riskLevel").textContent = "待分析";
+    });
+    $("#copyReport").addEventListener("click", async () => {
+      const md = toMarkdown(lastAnalysis);
+      if (md) await navigator.clipboard.writeText(md);
+      $("#analysisState").textContent = md ? "COPIED" : "NO REPORT";
+    });
+    $("#exportJson").addEventListener("click", () => {
+      if (!lastAnalysis) return;
+      download("listener-field-model.json", JSON.stringify(lastAnalysis, null, 2), "application/json;charset=utf-8");
+    });
+    $("#exportMd").addEventListener("click", () => {
+      if (!lastAnalysis) return;
+      download("listener-report.md", toMarkdown(lastAnalysis), "text/markdown;charset=utf-8");
+    });
+    $("#fileInput").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      $("#transcript").value = await file.text();
+    });
+    $$(".tab").forEach(btn => btn.addEventListener("click", () => {
+      $$(".tab").forEach(b => b.classList.toggle("active", b === btn));
+      $$(".view").forEach(v => v.classList.toggle("active", v.id === btn.dataset.view));
+      if (btn.dataset.view === "relations" && lastAnalysis) requestAnimationFrame(() => drawGraph(lastAnalysis));
+    }));
+  </script>
+</body>
+</html>
