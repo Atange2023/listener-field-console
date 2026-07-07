@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI DBA Top Deploy"
+  short_description: "Publish static and Vite-built tools to ai-dba.top safely."
+  default_prompt: "Use $ai-dba-top-deploy to publish a local tool to ai-dba.top."
