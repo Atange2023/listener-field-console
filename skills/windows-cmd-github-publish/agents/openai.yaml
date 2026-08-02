@@ -1,4 +1,0 @@
-interface:
-  display_name: "Windows CMD GitHub Publish"
-  short_description: "Push GitHub repos from Windows CMD."
-  default_prompt: "Use $windows-cmd-github-publish to publish this repo to GitHub from Windows CMD."
